@@ -1,8 +1,8 @@
-Your updated ZIP and HTML files are ready
-Changes Made
- * Vertical Control Stack: Stacked Bar Speed, Risk %, and R:R Bracket into three separate rows on the right side of the top bar, with Pause and Reset $100k directly below them.
- * 1R–10R Auto TP Bracket: Added #rrSlider (min="1", max="10", step="1", default 2R) and persisted rrBracket in both localStorage and the 365-day cookie mirror.
- * Removed 3rd Click: Clicking SL now calculates dist = Math.abs(draftEntry - draftSL), places autoTp at entry ± dist * rr, and arms the order immediately without requiring a separate TP click.
+Yes—doable in the canvas price axis without external libraries. I updated index.html and rebuilt the archive as blind-tape-local_4.zip .
+What Was Added
+ * Explicit buttons + readout: Zoom +, Zoom -, Fit (resets zoom/pan), and a live zoomPill (0.25x–8.0x) in the controls bar.
+ * Touch & mouse gestures: Two-finger pinch zoom and mouse-wheel zoom anchored near the pointer, plus vertical drag-to-pan when not in PICK_ENTRY / PICK_SL / PICK_TP mode (so staging brackets still registers a single tap cleanly).
+ * Axis math: getPriceRange() now applies zoomFactor and panOffset around the visible OHLC + active bracket range, giving tighter vertical resolution when placing stops.
 Copy-Paste Ready index.html
 <!DOCTYPE html>
 <html lang="en">
@@ -142,6 +142,10 @@ Copy-Paste Ready index.html
       <button class="warn" id="flattenBtn" disabled>Flatten</button>
       <button id="flattenAdvanceBtn">Flatten &amp; Advance</button>
       <button id="nextDayBtn" style="display:none;" class="primary">Next Day</button>
+      <button id="zoomInBtn" title="Zoom In Price Axis">Zoom +</button>
+      <button id="zoomOutBtn" title="Zoom Out Price Axis">Zoom -</button>
+      <button id="resetZoomBtn" title="Auto-Fit Price Axis">Fit</button>
+      <span class="pill" id="zoomPill">1.0x</span>
       <span class="pill" id="phasePill">Idle</span>
       <span class="pill" id="barReadout">O - H - L - C -</span>
     </div>
@@ -168,13 +172,16 @@ Copy-Paste Ready index.html
     let sessionEnded = false;
     let entriesTriggered = 0;
 
+    // Order states: IDLE | PICK_SIDE | PICK_ENTRY | PICK_SL | PICK_TP | PENDING | POSITION
     let mode = "IDLE";
     let draftSide = null;
     let draftEntry = null;
     let draftSL = null;
-    let pendingOrder = null;
-    let position = null;
+    let pendingOrder = null; // { side, orderType, entry, sl, tp, shares, riskDollars }
+    let position = null;     // { side, orderType, entry, sl, tp, shares, riskDollars }
     let dayTrades = [];
+    let zoomFactor = 1.0;
+    let panOffset = 0.0;
 
     const canvas = document.getElementById("chart");
     const ctx = canvas.getContext("2d");
@@ -194,6 +201,7 @@ Copy-Paste Ready index.html
       try {
         const maxAge = days * 86400;
         const encoded = encodeURIComponent(value);
+        // Keep cookie under ~3.8KB by trimming oldest seen IDs if needed
         document.cookie = `${name}=${encoded}; max-age=${maxAge}; path=/; SameSite=Lax`;
       } catch (_) {}
     }
@@ -431,6 +439,7 @@ Copy-Paste Ready index.html
         }
       }
 
+      // 2. Check active position SL / TP (check both extremes; conservative SL first if both tagged on same bar)
       if (position) {
         const hitSL = position.side === "BUY" ? bar.l <= position.sl : bar.h >= position.sl;
         const hitTP = position.tp != null && (position.side === "BUY" ? bar.h >= position.tp : bar.l <= position.tp);
@@ -500,8 +509,14 @@ Copy-Paste Ready index.html
         if (lv < minP) minP = lv;
         if (lv > maxP) maxP = lv;
       }
-      const pad = (maxP - minP) * 0.08 || 1;
-      return { minP: minP - pad, maxP: maxP + pad };
+      const baseSpan = (maxP - minP) || 1;
+      const pad = baseSpan * 0.08;
+      const rawMin = minP - pad;
+      const rawMax = maxP + pad;
+      const rawSpan = rawMax - rawMin;
+      const center = (rawMin + rawMax) / 2 + panOffset * rawSpan;
+      const half = (rawSpan / Math.max(0.25, Math.min(8, zoomFactor))) / 2;
+      return { minP: center - half, maxP: center + half };
     }
 
     function yToPrice(y, minP, maxP) {
@@ -574,9 +589,76 @@ Copy-Paste Ready index.html
         drawLine(position.sl, "#f85149", "SL");
         drawLine(position.tp, "#2ea043", "TP");
       }
+      const zPill = document.getElementById("zoomPill");
+      if (zPill) zPill.textContent = `${zoomFactor.toFixed(1)}x`;
     }
 
+    function applyZoom(delta, anchorY = null) {
+      if (!session) return;
+      const prevZoom = zoomFactor;
+      zoomFactor = Math.max(0.25, Math.min(8, +(zoomFactor * delta).toFixed(2)));
+      if (anchorY != null) {
+        const rect = canvas.getBoundingClientRect();
+        const norm = ((anchorY - rect.top) / Math.max(1, rect.height)) - 0.5;
+        panOffset = Math.max(-1.5, Math.min(1.5, panOffset - norm * (1 / prevZoom - 1 / zoomFactor) * 0.8));
+      }
+      drawChart();
+    }
+
+    canvas.addEventListener("wheel", (e) => {
+      if (!session) return;
+      e.preventDefault();
+      applyZoom(e.deltaY < 0 ? 1.2 : 0.83, e.clientY);
+    }, { passive: false });
+
+    let activePointers = new Map();
+    let lastPinchDist = null;
+    let panStartY = null;
+    let panStartOffset = 0;
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!session || !activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist && dist > 0) {
+          applyZoom(dist / lastPinchDist, (pts[0].y + pts[1].y) / 2);
+        }
+        lastPinchDist = dist;
+        return;
+      }
+      const isPicking = ["PICK_ENTRY", "PICK_SL", "PICK_TP"].includes(mode);
+      if (!isPicking && panStartY != null) {
+        const rect = canvas.getBoundingClientRect();
+        const dy = (e.clientY - panStartY) / Math.max(1, rect.height);
+        panOffset = Math.max(-1.5, Math.min(1.5, panStartOffset + dy * (1 / zoomFactor)));
+        drawChart();
+      }
+    });
+
+    const clearPointer = (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = null;
+      if (activePointers.size === 0) panStartY = null;
+    };
+    canvas.addEventListener("pointerup", clearPointer);
+    canvas.addEventListener("pointercancel", clearPointer);
+
     canvas.addEventListener("pointerdown", (e) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        panStartY = null;
+        return;
+      }
+      const isPicking = ["PICK_ENTRY", "PICK_SL", "PICK_TP"].includes(mode);
+      if (!isPicking) {
+        panStartY = e.clientY;
+        panStartOffset = panOffset;
+        return;
+      }
       if (!session || sessionEnded || position) return;
       const rect = canvas.getBoundingClientRect();
       const y = (e.clientY - rect.top) * (canvas.height / rect.height);
@@ -710,6 +792,9 @@ Copy-Paste Ready index.html
 
     document.getElementById("flattenAdvanceBtn").onclick = () => finishSession("FLATTEN_ADVANCE");
     document.getElementById("nextDayBtn").onclick = () => startSession();
+    document.getElementById("zoomInBtn").onclick = () => applyZoom(1.3);
+    document.getElementById("zoomOutBtn").onclick = () => applyZoom(0.77);
+    document.getElementById("resetZoomBtn").onclick = () => { zoomFactor = 1.0; panOffset = 0.0; drawChart(); };
 
     (async () => {
       await loadPool();
