@@ -1,8 +1,8 @@
-Patched index.html and rebuilt blind-tape-local.zip to fix the bar-step bug and add live floating P&L.
-What Was Fixed
- * Live Open P&L + R: Added computeOpenPnl() and an Open P&L readout in the top bar (+$ / -$ and +R / -R against position.riskDollars using the current bar's close, color-coded green/red).
- * Off-by-one stepBar() fix: stepBar() now increments barIdx first, evaluates evaluateBarForOrders(session.bars[barIdx]) against the newly revealed bar, and redraws/updates the HUD.
- * Arming guard: pendingOrder now records armedBarIdx so it won't prematurely evaluate or void on the same bar it was staged, and #barReadout displays exact O · H · L · C values plus clicked bar extremes on entry selection.
+Your updated ZIP and HTML files are ready
+Changes Made
+ * Vertical Control Stack: Stacked Bar Speed, Risk %, and R:R Bracket into three separate rows on the right side of the top bar, with Pause and Reset $100k directly below them.
+ * 1R–10R Auto TP Bracket: Added #rrSlider (min="1", max="10", step="1", default 2R) and persisted rrBracket in both localStorage and the 365-day cookie mirror.
+ * Removed 3rd Click: Clicking SL now calculates dist = Math.abs(draftEntry - draftSL), places autoTp at entry ± dist * rr, and arms the order immediately without requiring a separate TP click.
 Copy-Paste Ready index.html
 <!DOCTYPE html>
 <html lang="en">
@@ -108,14 +108,26 @@ Copy-Paste Ready index.html
       <div>Next Bar: <strong id="timer">30s</strong></div>
       <div>Session: <strong id="sessInfo">Blind</strong></div>
     </div>
-    <div class="speed-box">
-      <label for="speedSlider">Bar Speed:</label>
-      <input id="speedSlider" type="range" min="5" max="300" step="5" value="30" />
-      <strong id="speedLabel">0:30</strong>
-      <label for="riskPctInput">Risk %:</label>
-      <input id="riskPctInput" type="number" min="0.1" max="10" step="0.25" value="1" style="width:68px;padding:6px 8px;" />
-      <button id="pauseBtn">Pause</button>
-      <button id="resetLocalBtn">Reset $100k</button>
+    <div class="controls-stack" style="display:flex;flex-direction:column;gap:6px;min-width:290px;">
+      <div class="speed-box" style="justify-content:space-between;">
+        <label for="speedSlider">Bar Speed:</label>
+        <input id="speedSlider" type="range" min="5" max="300" step="5" value="30" />
+        <strong id="speedLabel">0:30</strong>
+      </div>
+      <div class="speed-box" style="justify-content:space-between;">
+        <label for="riskPctInput">Risk %:</label>
+        <input id="riskPctInput" type="number" min="0.1" max="10" step="0.25" value="1" style="width:84px;padding:5px 8px;" />
+        <strong id="riskPctReadout">1.0%</strong>
+      </div>
+      <div class="speed-box" style="justify-content:space-between;">
+        <label for="rrSlider">R:R Bracket:</label>
+        <input id="rrSlider" type="range" min="1" max="10" step="1" value="2" />
+        <strong id="rrLabel">2R</strong>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:2px;">
+        <button id="pauseBtn" style="padding:5px 10px;font-size:13px;">Pause</button>
+        <button id="resetLocalBtn" style="padding:5px 10px;font-size:13px;">Reset $100k</button>
+      </div>
     </div>
   </div>
 
@@ -134,7 +146,7 @@ Copy-Paste Ready index.html
       <span class="pill" id="barReadout">O - H - L - C -</span>
     </div>
     <div class="order-box" id="orderStatus">
-      Flow: Entry -&gt; Buy/Sell -&gt; Click Entry -&gt; Click SL (auto-sizes to your Risk %) -&gt; Click TP (or Arm Without TP).
+      Flow: Entry -&gt; Buy/Sell -&gt; Click Entry -&gt; Click SL (auto-sizes to Risk % &amp; auto-arms R:R TP bracket).
     </div>
     <div class="summary-box" id="summaryBox"></div>
   </div>
@@ -187,7 +199,7 @@ Copy-Paste Ready index.html
     }
 
     function loadState() {
-      const fallback = { balance: STARTING_BALANCE, totalTrades: 0, wins: 0, totalR: 0, riskPct: 1.0, seen: [] };
+      const fallback = { balance: STARTING_BALANCE, totalTrades: 0, wins: 0, totalR: 0, riskPct: 1.0, rrBracket: 2, seen: [] };
       let parsed = null;
       try {
         const rawLs = localStorage.getItem(STORAGE_KEY);
@@ -206,6 +218,7 @@ Copy-Paste Ready index.html
         wins: Number.isFinite(Number(parsed.wins)) ? Number(parsed.wins) : 0,
         totalR: Number.isFinite(Number(parsed.totalR)) ? Number(parsed.totalR) : 0,
         riskPct: Number.isFinite(Number(parsed.riskPct)) ? Number(parsed.riskPct) : 1.0,
+        rrBracket: Number.isFinite(Number(parsed.rrBracket)) ? Math.min(10, Math.max(1, Math.round(Number(parsed.rrBracket)))) : 2,
         seen: Array.isArray(parsed.seen) ? parsed.seen : [],
       };
     }
@@ -219,6 +232,7 @@ Copy-Paste Ready index.html
         wins: state.wins,
         totalR: state.totalR,
         riskPct: state.riskPct,
+        rrBracket: state.rrBracket,
         seen: (state.seen || []).slice(-120),
       });
       if (compact.length < 3600) {
@@ -252,7 +266,14 @@ Copy-Paste Ready index.html
       const openEl = document.getElementById("openPnl");
       openEl.textContent = `${open.pnl >= 0 ? "+" : ""}${fmtMoney(open.pnl)} (${open.r >= 0 ? "+" : ""}${open.r.toFixed(2)}R)`;
       openEl.style.color = !position ? "var(--muted)" : (open.pnl >= 0 ? "var(--green)" : "var(--red)");
+      const rr = Math.min(10, Math.max(1, Math.round(Number(state.rrBracket) || 2)));
       document.getElementById("riskPctLabel").textContent = riskPct.toFixed(2).replace(/\.00$/, "");
+      const rpReadout = document.getElementById("riskPctReadout");
+      if (rpReadout) rpReadout.textContent = `${riskPct.toFixed(2).replace(/\.00$/, "")}%`;
+      const rrSlider = document.getElementById("rrSlider");
+      if (rrSlider && document.activeElement !== rrSlider) rrSlider.value = rr;
+      const rrLabel = document.getElementById("rrLabel");
+      if (rrLabel) rrLabel.textContent = `${rr}R`;
       document.getElementById("risk").textContent = fmtMoney(state.balance * (riskPct / 100));
       const rInput = document.getElementById("riskPctInput");
       if (rInput && document.activeElement !== rInput) rInput.value = riskPct;
@@ -384,7 +405,7 @@ Copy-Paste Ready index.html
         rMult: +rMult.toFixed(2),
       });
       position = null;
-      setOrderButtons("IDLE");
+      setOrderButtons(entriesTriggered >= 3 || sessionEnded ? "IDLE" : "IDLE");
     }
 
     function evaluateBarForOrders(bar) {
@@ -582,10 +603,14 @@ Copy-Paste Ready index.html
         const orderType = draftSide === "BUY"
           ? (draftEntry >= px ? "BUY_STOP" : "BUY_LIMIT")
           : (draftEntry <= px ? "SELL_STOP" : "SELL_LIMIT");
-        pendingOrder = { side: draftSide, orderType, entry: draftEntry, sl: draftSL, tp: null, shares, riskDollars, armedBarIdx: barIdx };
-        setOrderButtons("PICK_TP");
+        const rr = Math.min(10, Math.max(1, Math.round(Number(state.rrBracket) || 2)));
+        const rawTp = draftSide === "BUY" ? draftEntry + dist * rr : draftEntry - dist * rr;
+        const autoTp = +Math.max(0.01, rawTp).toFixed(2);
+        pendingOrder = { side: draftSide, orderType, entry: draftEntry, sl: draftSL, tp: autoTp, shares, riskDollars, rrBracket: rr, armedBarIdx: barIdx };
+        draftSide = draftEntry = draftSL = null;
+        setOrderButtons("PENDING");
         document.getElementById("orderStatus").textContent =
-          `Staged ${orderType} ${shares} sh @ ${draftEntry.toFixed(2)}, SL ${draftSL.toFixed(2)}. Click Take Profit on chart (or Arm Without TP).`;
+          `Armed ${orderType} ${shares} sh @ ${pendingOrder.entry.toFixed(2)}, SL ${pendingOrder.sl.toFixed(2)}, Auto TP ${autoTp.toFixed(2)} (${rr}R).`;
         drawChart();
       } else if (mode === "PICK_TP" && pendingOrder) {
         const validTP = pendingOrder.side === "BUY" ? price > pendingOrder.entry : price < pendingOrder.entry;
@@ -618,13 +643,20 @@ Copy-Paste Ready index.html
       updateHUD();
     });
 
+    document.getElementById("rrSlider").addEventListener("input", (e) => {
+      const rr = Math.min(10, Math.max(1, Math.round(Number(e.target.value) || 2)));
+      state.rrBracket = rr;
+      saveState();
+      updateHUD();
+    });
+
     document.getElementById("pauseBtn").onclick = () => {
       paused = !paused;
       document.getElementById("pauseBtn").textContent = paused ? "Resume" : "Pause";
     };
 
     document.getElementById("resetLocalBtn").onclick = () => {
-      state = { balance: STARTING_BALANCE, totalTrades: 0, wins: 0, totalR: 0, riskPct: state.riskPct || 1, seen: [] };
+      state = { balance: STARTING_BALANCE, totalTrades: 0, wins: 0, totalR: 0, riskPct: state.riskPct || 1, rrBracket: state.rrBracket || 2, seen: [] };
       saveState();
       updateHUD();
       startSession();
