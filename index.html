@@ -1,3 +1,9 @@
+Patched index.html and rebuilt blind-tape-local.zip to fix the bar-step bug and add live floating P&L.
+What Was Fixed
+ * Live Open P&L + R: Added computeOpenPnl() and an Open P&L readout in the top bar (+$ / -$ and +R / -R against position.riskDollars using the current bar's close, color-coded green/red).
+ * Off-by-one stepBar() fix: stepBar() now increments barIdx first, evaluates evaluateBarForOrders(session.bars[barIdx]) against the newly revealed bar, and redraws/updates the HUD.
+ * Arming guard: pendingOrder now records armedBarIdx so it won't prematurely evaluate or void on the same bar it was staged, and #barReadout displays exact O · H · L · C values plus clicked bar extremes on entry selection.
+Copy-Paste Ready index.html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -96,6 +102,7 @@
   <div class="topbar">
     <div class="stats">
       <div>Balance: <strong id="bal">$100,000.00</strong></div>
+      <div>Open P&amp;L: <strong id="openPnl">$0.00 (0.00R)</strong></div>
       <div>Risk (<span id="riskPctLabel">1.0</span>%): <strong id="risk">$1,000.00</strong></div>
       <div>Entries: <strong id="entries">0 / 3</strong></div>
       <div>Next Bar: <strong id="timer">30s</strong></div>
@@ -124,6 +131,7 @@
       <button id="flattenAdvanceBtn">Flatten &amp; Advance</button>
       <button id="nextDayBtn" style="display:none;" class="primary">Next Day</button>
       <span class="pill" id="phasePill">Idle</span>
+      <span class="pill" id="barReadout">O - H - L - C -</span>
     </div>
     <div class="order-box" id="orderStatus">
       Flow: Entry -&gt; Buy/Sell -&gt; Click Entry -&gt; Click SL (auto-sizes to your Risk %) -&gt; Click TP (or Arm Without TP).
@@ -228,9 +236,22 @@
       return `${m}:${String(s).padStart(2, "0")}`;
     }
 
+    function computeOpenPnl() {
+      if (!position || !session) return { pnl: 0, r: 0 };
+      const px = session.bars[barIdx].c;
+      const dir = position.side === "BUY" ? 1 : -1;
+      const pnl = (px - position.entry) * position.shares * dir;
+      const r = position.riskDollars > 0 ? pnl / position.riskDollars : 0;
+      return { pnl, r };
+    }
+
     function updateHUD() {
       const riskPct = Number(state.riskPct) > 0 ? Number(state.riskPct) : 1;
       document.getElementById("bal").textContent = fmtMoney(state.balance);
+      const open = computeOpenPnl();
+      const openEl = document.getElementById("openPnl");
+      openEl.textContent = `${open.pnl >= 0 ? "+" : ""}${fmtMoney(open.pnl)} (${open.r >= 0 ? "+" : ""}${open.r.toFixed(2)}R)`;
+      openEl.style.color = !position ? "var(--muted)" : (open.pnl >= 0 ? "var(--green)" : "var(--red)");
       document.getElementById("riskPctLabel").textContent = riskPct.toFixed(2).replace(/\.00$/, "");
       document.getElementById("risk").textContent = fmtMoney(state.balance * (riskPct / 100));
       const rInput = document.getElementById("riskPctInput");
@@ -241,6 +262,11 @@
       document.getElementById("sessInfo").textContent = session
         ? (sessionEnded ? `${session.ticker} ${session.date}` : `Blind (Bar ${barIdx + 1}/${session.bars.length})`)
         : "Blind";
+      const barReadout = document.getElementById("barReadout");
+      if (session && session.bars[barIdx]) {
+        const b = session.bars[barIdx];
+        barReadout.textContent = `O ${b.o.toFixed(2)} · H ${b.h.toFixed(2)} · L ${b.l.toFixed(2)} · C ${b.c.toFixed(2)}`;
+      }
       document.getElementById("flattenBtn").disabled = !position || sessionEnded;
     }
 
@@ -362,7 +388,7 @@
     }
 
     function evaluateBarForOrders(bar) {
-      if (pendingOrder && !position) {
+      if (pendingOrder && !position && barIdx > (pendingOrder.armedBarIdx ?? -1)) {
         const p = pendingOrder;
         const slHit = p.side === "BUY" ? bar.l <= p.sl : bar.h >= p.sl;
         const entryHit = p.orderType.endsWith("STOP")
@@ -398,16 +424,16 @@
     }
 
     function stepBar() {
-      const bar = session.bars[barIdx];
-      evaluateBarForOrders(bar);
-      updateHUD();
-
       if (barIdx >= session.bars.length - 1) {
+        evaluateBarForOrders(session.bars[barIdx]);
         finishSession("MOC");
         return;
       }
       barIdx += 1;
+      const bar = session.bars[barIdx];
+      evaluateBarForOrders(bar);
       drawChart();
+      updateHUD();
     }
 
     function finishSession(closeReason) {
@@ -540,7 +566,8 @@
       if (mode === "PICK_ENTRY") {
         draftEntry = price;
         setOrderButtons("PICK_SL");
-        document.getElementById("orderStatus").textContent = `Entry @ ${price.toFixed(2)}. Click Stop Loss on the chart.`;
+        const bNow = session.bars[barIdx];
+        document.getElementById("orderStatus").textContent = `Entry @ ${price.toFixed(2)} (Bar H ${bNow.h.toFixed(2)} / L ${bNow.l.toFixed(2)} / C ${bNow.c.toFixed(2)}). Click Stop Loss.`;
         drawChart();
       } else if (mode === "PICK_SL") {
         draftSL = price;
@@ -555,7 +582,7 @@
         const orderType = draftSide === "BUY"
           ? (draftEntry >= px ? "BUY_STOP" : "BUY_LIMIT")
           : (draftEntry <= px ? "SELL_STOP" : "SELL_LIMIT");
-        pendingOrder = { side: draftSide, orderType, entry: draftEntry, sl: draftSL, tp: null, shares, riskDollars };
+        pendingOrder = { side: draftSide, orderType, entry: draftEntry, sl: draftSL, tp: null, shares, riskDollars, armedBarIdx: barIdx };
         setOrderButtons("PICK_TP");
         document.getElementById("orderStatus").textContent =
           `Staged ${orderType} ${shares} sh @ ${draftEntry.toFixed(2)}, SL ${draftSL.toFixed(2)}. Click Take Profit on chart (or Arm Without TP).`;
@@ -660,3 +687,4 @@
   </script>
 </body>
 </html>
+
