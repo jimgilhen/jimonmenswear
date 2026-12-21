@@ -1,159 +1,662 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jim on Menswear</title>
-    <style>
-        :root {
-            --bg-color: #f7f6f2; /* Warm bond-paper off-white */
-            --text-color: #111111; /* Deep charcoal/black */
-            --text-muted: #666666;
-            --border-color: #d1cbd5;
-        }
-
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            font-family: "EB Garamond", Garamond, Georgia, serif;
-            line-height: 1.6;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-        }
-
-        .memo-container {
-            max-width: 480px;
-            width: 100%;
-            padding: 60px 32px;
-            box-sizing: border-box;
-        }
-
-        /* Header / Title */
-        .memo-header {
-            font-size: 1.4rem;
-            font-weight: 500;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            margin-bottom: 48px;
-            border-bottom: 1px solid var(--text-color);
-            padding-bottom: 16px;
-        }
-
-        /* Links List */
-        .memo-links {
-            list-style: none;
-            padding: 0;
-            margin: 0 0 48px 0;
-        }
-
-        .memo-links li {
-            margin-bottom: 16px;
-        }
-
-        .memo-links a {
-            color: var(--text-color);
-            text-decoration: none;
-            font-size: 1.15rem;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 2px;
-            transition: border-color 0.2s;
-        }
-
-        .memo-links a:hover {
-            border-color: var(--text-color);
-        }
-
-        /* Inline Formspree Newsletter Section */
-        .newsletter-section {
-            border-top: 1px solid var(--border-color);
-            padding-top: 32px;
-        }
-
-        .newsletter-section h3 {
-            font-size: 1rem;
-            font-weight: 500;
-            margin: 0 0 12px 0;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-        }
-
-        form {
-            display: flex;
-            gap: 8px;
-        }
-
-        input[type="email"] {
-            flex: 1;
-            background: transparent;
-            border: 1px solid var(--text-color);
-            border-radius: 0;
-            padding: 10px 12px;
-            color: var(--text-color);
-            font-family: "EB Garamond", Garamond, Georgia, serif;
-            font-size: 1.05rem;
-            outline: none;
-        }
-
-        input[type="email"]::placeholder {
-            color: var(--text-muted);
-        }
-
-        button[type="submit"] {
-            background-color: var(--text-color);
-            color: var(--bg-color);
-            border: none;
-            border-radius: 0;
-            padding: 10px 20px;
-            font-family: "EB Garamond", Garamond, Georgia, serif;
-            font-size: 1.05rem;
-            cursor: pointer;
-            letter-spacing: 0.03em;
-            transition: opacity 0.2s;
-        }
-
-        button[type="submit"]:hover {
-            opacity: 0.85;
-        }
-
-        /* Footer */
-        footer {
-            margin-top: 64px;
-            font-size: 0.9rem;
-            color: var(--text-muted);
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blind Tape — Local Price Action Drill</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #161b22;
+      --border: #2a3240;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #2ea043;
+      --red: #f85149;
+      --blue: #58a6ff;
+      --amber: #d29922;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 12px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .stats { display: flex; flex-wrap: wrap; gap: 16px; font-size: 14px; }
+    .stats strong { color: #fff; }
+    .speed-box { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    input[type="range"] { width: 170px; accent-color: var(--blue); }
+    input, button {
+      background: #0d1117;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--blue); color: #0b1017; border: none; font-weight: 600; }
+    button.buy { background: var(--green); color: #fff; border: none; font-weight: 600; }
+    button.sell { background: var(--red); color: #fff; border: none; font-weight: 600; }
+    button.warn { background: var(--amber); color: #0b1017; border: none; font-weight: 600; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    canvas {
+      width: 100%;
+      height: 480px;
+      display: block;
+      background: #0b0e14;
+      border-radius: 6px;
+      touch-action: none;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+    .pill { padding: 4px 10px; border-radius: 999px; background: #21262d; font-size: 12px; color: var(--muted); }
+    .order-box {
+      font-size: 13px;
+      line-height: 1.5;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #0d1117;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .summary-box {
+      display: none;
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--blue);
+      background: #111927;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .summary-box.show { display: block; }
+  </style>
 </head>
 <body>
-
-    <div class="memo-container">
-        
-        <div class="memo-header">
-            Jim on Menswear
-        </div>
-
-        <ul class="memo-links">
-            <li><a href="https://youtube.com/@jimonmenswear" target="_blank" rel="noopener">01. Watch the channel</a></li>
-            <li><a href="https://instagram.com/jimonmenswear/" target="_blank" rel="noopener">02. Instagram</a></li>
-            <li><a href="https://buymeacoffee.com/jimonmenswear" target="_blank" rel="noopener">03. Buy me a coffee</a></li>
-        </ul>
-
-        <div class="newsletter-section">
-            <h3>Sign up for the Evergreen Style Dossier</h3>
-            <form action="https://formspree.io/f/mzebaeyp" method="POST">
-                <input type="email" name="email" placeholder="Enter your email" required>
-                <button type="submit">Submit</button>
-            </form>
-        </div>
-
-        <footer><i>Look great and live well — skip the rabbit holes.</i>
-        </footer>
-
+  <div class="topbar">
+    <div class="stats">
+      <div>Balance: <strong id="bal">$100,000.00</strong></div>
+      <div>Risk (<span id="riskPctLabel">1.0</span>%): <strong id="risk">$1,000.00</strong></div>
+      <div>Entries: <strong id="entries">0 / 3</strong></div>
+      <div>Next Bar: <strong id="timer">30s</strong></div>
+      <div>Session: <strong id="sessInfo">Blind</strong></div>
     </div>
+    <div class="speed-box">
+      <label for="speedSlider">Bar Speed:</label>
+      <input id="speedSlider" type="range" min="5" max="300" step="5" value="30" />
+      <strong id="speedLabel">0:30</strong>
+      <label for="riskPctInput">Risk %:</label>
+      <input id="riskPctInput" type="number" min="0.1" max="10" step="0.25" value="1" style="width:68px;padding:6px 8px;" />
+      <button id="pauseBtn">Pause</button>
+      <button id="resetLocalBtn">Reset $100k</button>
+    </div>
+  </div>
 
+  <div class="card">
+    <canvas id="chart" width="1100" height="480"></canvas>
+    <div class="controls">
+      <button class="primary" id="entryBtn">Entry</button>
+      <button class="buy" id="buyBtn" disabled>Buy</button>
+      <button class="sell" id="sellBtn" disabled>Sell</button>
+      <button id="skipTpBtn" disabled>Arm Without TP</button>
+      <button id="cancelBtn" disabled>Cancel</button>
+      <button class="warn" id="flattenBtn" disabled>Flatten</button>
+      <button id="flattenAdvanceBtn">Flatten &amp; Advance</button>
+      <button id="nextDayBtn" style="display:none;" class="primary">Next Day</button>
+      <span class="pill" id="phasePill">Idle</span>
+    </div>
+    <div class="order-box" id="orderStatus">
+      Flow: Entry -&gt; Buy/Sell -&gt; Click Entry -&gt; Click SL (auto-sizes to your Risk %) -&gt; Click TP (or Arm Without TP).
+    </div>
+    <div class="summary-box" id="summaryBox"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "blind_tape_local_v1";
+    const COOKIE_KEY = "blind_tape_state_v1";
+    const TICKERS = ["SPY", "QQQ", "IWM", "DIA"];
+    const STARTING_BALANCE = 100000;
+
+    let state = loadState();
+    let pool = [];
+    let session = null;
+    let barIdx = 0;
+    let barIntervalSec = 30;
+    let secondsLeft = 30;
+    let paused = false;
+    let timerId = null;
+    let sessionEnded = false;
+    let entriesTriggered = 0;
+
+    let mode = "IDLE";
+    let draftSide = null;
+    let draftEntry = null;
+    let draftSL = null;
+    let pendingOrder = null;
+    let position = null;
+    let dayTrades = [];
+
+    const canvas = document.getElementById("chart");
+    const ctx = canvas.getContext("2d");
+
+    function readCookie(name) {
+      const prefix = name + "=";
+      const parts = document.cookie ? document.cookie.split("; ") : [];
+      for (const p of parts) {
+        if (p.startsWith(prefix)) {
+          try { return decodeURIComponent(p.slice(prefix.length)); } catch (_) { return null; }
+        }
+      }
+      return null;
+    }
+
+    function writeCookie(name, value, days = 365) {
+      try {
+        const maxAge = days * 86400;
+        const encoded = encodeURIComponent(value);
+        document.cookie = `${name}=${encoded}; max-age=${maxAge}; path=/; SameSite=Lax`;
+      } catch (_) {}
+    }
+
+    function loadState() {
+      const fallback = { balance: STARTING_BALANCE, totalTrades: 0, wins: 0, totalR: 0, riskPct: 1.0, seen: [] };
+      let parsed = null;
+      try {
+        const rawLs = localStorage.getItem(STORAGE_KEY);
+        if (rawLs) parsed = JSON.parse(rawLs);
+      } catch (_) {}
+      if (!parsed) {
+        try {
+          const rawCk = readCookie(COOKIE_KEY);
+          if (rawCk) parsed = JSON.parse(rawCk);
+        } catch (_) {}
+      }
+      if (!parsed || typeof parsed !== "object") return fallback;
+      return {
+        balance: Number.isFinite(Number(parsed.balance)) ? Number(parsed.balance) : STARTING_BALANCE,
+        totalTrades: Number.isFinite(Number(parsed.totalTrades)) ? Number(parsed.totalTrades) : 0,
+        wins: Number.isFinite(Number(parsed.wins)) ? Number(parsed.wins) : 0,
+        totalR: Number.isFinite(Number(parsed.totalR)) ? Number(parsed.totalR) : 0,
+        riskPct: Number.isFinite(Number(parsed.riskPct)) ? Number(parsed.riskPct) : 1.0,
+        seen: Array.isArray(parsed.seen) ? parsed.seen : [],
+      };
+    }
+
+    function saveState() {
+      const serialized = JSON.stringify(state);
+      try { localStorage.setItem(STORAGE_KEY, serialized); } catch (_) {}
+      const compact = JSON.stringify({
+        balance: state.balance,
+        totalTrades: state.totalTrades,
+        wins: state.wins,
+        totalR: state.totalR,
+        riskPct: state.riskPct,
+        seen: (state.seen || []).slice(-120),
+      });
+      if (compact.length < 3600) {
+        writeCookie(COOKIE_KEY, compact, 365);
+      }
+    }
+
+    function fmtMoney(n) {
+      return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtClock(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updateHUD() {
+      const riskPct = Number(state.riskPct) > 0 ? Number(state.riskPct) : 1;
+      document.getElementById("bal").textContent = fmtMoney(state.balance);
+      document.getElementById("riskPctLabel").textContent = riskPct.toFixed(2).replace(/\.00$/, "");
+      document.getElementById("risk").textContent = fmtMoney(state.balance * (riskPct / 100));
+      const rInput = document.getElementById("riskPctInput");
+      if (rInput && document.activeElement !== rInput) rInput.value = riskPct;
+      document.getElementById("entries").textContent = `${entriesTriggered} / 3`;
+      document.getElementById("timer").textContent = `${secondsLeft}s`;
+      document.getElementById("speedLabel").textContent = fmtClock(barIntervalSec);
+      document.getElementById("sessInfo").textContent = session
+        ? (sessionEnded ? `${session.ticker} ${session.date}` : `Blind (Bar ${barIdx + 1}/${session.bars.length})`)
+        : "Blind";
+      document.getElementById("flattenBtn").disabled = !position || sessionEnded;
+    }
+
+    function synthBars(count, startPrice, seed) {
+      const out = [];
+      let p = startPrice;
+      let s = seed * 9301 + 49297;
+      const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+      for (let i = 0; i < count; i++) {
+        const o = p;
+        const move = (rand() - 0.49) * 1.6;
+        const c = Math.max(20, o + move);
+        const h = Math.max(o, c) + rand() * 0.9;
+        const l = Math.min(o, c) - rand() * 0.9;
+        out.push({ t: i * 300, o: +o.toFixed(2), h: +h.toFixed(2), l: +l.toFixed(2), c: +c.toFixed(2) });
+        p = c;
+      }
+      return out;
+    }
+
+    async function loadPool() {
+      const all = [];
+      for (const t of TICKERS) {
+        try {
+          const res = await fetch(`data/${t}.json`, { cache: "no-store" });
+          if (!res.ok) continue;
+          const arr = await res.json();
+          for (const s of arr) all.push(s);
+        } catch (_) {}
+      }
+      if (all.length === 0) {
+        for (let d = 1; d <= 12; d++) {
+          const t = TICKERS[d % TICKERS.length];
+          all.push({
+            id: `${t}_LOCAL_2026-12-${String(d).padStart(2, "0")}`,
+            ticker: t,
+            date: `2026-12-${String(d).padStart(2, "0")}`,
+            context: synthBars(25, 480 + d * 8, d * 17),
+            bars: synthBars(78, 482 + d * 8, d * 31),
+          });
+        }
+      }
+      pool = all;
+    }
+
+    function setOrderButtons(modeName) {
+      mode = modeName;
+      document.getElementById("buyBtn").disabled = mode !== "PICK_SIDE";
+      document.getElementById("sellBtn").disabled = mode !== "PICK_SIDE";
+      document.getElementById("skipTpBtn").disabled = mode !== "PICK_TP";
+      document.getElementById("cancelBtn").disabled = !["PICK_SIDE", "PICK_ENTRY", "PICK_SL", "PICK_TP", "PENDING"].includes(mode);
+      document.getElementById("entryBtn").disabled = sessionEnded || entriesTriggered >= 3 || !!position || !!pendingOrder || mode !== "IDLE";
+    }
+
+    function startSession() {
+      clearInterval(timerId);
+      document.getElementById("summaryBox").classList.remove("show");
+      document.getElementById("nextDayBtn").style.display = "none";
+      document.getElementById("flattenAdvanceBtn").disabled = false;
+
+      const seen = new Set(state.seen || []);
+      let unseen = pool.filter(s => !seen.has(s.id));
+      if (unseen.length === 0) {
+        state.seen = [];
+        unseen = pool.slice();
+      }
+      session = unseen[Math.floor(Math.random() * unseen.length)];
+      state.seen = Array.from(new Set([...(state.seen || []), session.id]));
+      saveState();
+
+      barIdx = 0;
+      secondsLeft = barIntervalSec;
+      paused = false;
+      document.getElementById("pauseBtn").textContent = "Pause";
+      sessionEnded = false;
+      entriesTriggered = 0;
+      draftSide = draftEntry = draftSL = null;
+      pendingOrder = null;
+      position = null;
+      dayTrades = [];
+
+      setOrderButtons("IDLE");
+      document.getElementById("phasePill").textContent = "Live";
+      document.getElementById("orderStatus").textContent = "Session started. Press Entry to stage a bracket (configured Risk %, no leverage).";
+      updateHUD();
+      drawChart();
+
+      timerId = setInterval(() => {
+        if (sessionEnded || paused) return;
+        secondsLeft -= 1;
+        if (secondsLeft <= 0) {
+          stepBar();
+          secondsLeft = barIntervalSec;
+        }
+        updateHUD();
+      }, 1000);
+    }
+
+    function recordTrade(exitPrice, reason) {
+      if (!position) return;
+      const dir = position.side === "BUY" ? 1 : -1;
+      const pnl = (exitPrice - position.entry) * position.shares * dir;
+      const rMult = position.riskDollars > 0 ? pnl / position.riskDollars : 0;
+      state.balance = +(state.balance + pnl).toFixed(2);
+      state.totalTrades += 1;
+      if (pnl > 0) state.wins += 1;
+      state.totalR = +(state.totalR + rMult).toFixed(2);
+      saveState();
+
+      dayTrades.push({
+        ...position,
+        exitPrice,
+        reason,
+        pnl: +pnl.toFixed(2),
+        rMult: +rMult.toFixed(2),
+      });
+      position = null;
+      setOrderButtons("IDLE");
+    }
+
+    function evaluateBarForOrders(bar) {
+      if (pendingOrder && !position) {
+        const p = pendingOrder;
+        const slHit = p.side === "BUY" ? bar.l <= p.sl : bar.h >= p.sl;
+        const entryHit = p.orderType.endsWith("STOP")
+          ? (p.side === "BUY" ? bar.h >= p.entry : bar.l <= p.entry)
+          : (p.side === "BUY" ? bar.l <= p.entry : bar.h >= p.entry);
+
+        if (slHit && !entryHit) {
+          pendingOrder = null;
+          setOrderButtons("IDLE");
+          document.getElementById("orderStatus").textContent = "Pending order voided: SL hit before entry.";
+        } else if (entryHit) {
+          position = { ...p };
+          pendingOrder = null;
+          entriesTriggered += 1;
+          setOrderButtons("POSITION");
+          document.getElementById("orderStatus").textContent =
+            `Filled ${position.side} ${position.shares} @ ${position.entry.toFixed(2)} | SL ${position.sl.toFixed(2)}` +
+            (position.tp != null ? ` | TP ${position.tp.toFixed(2)}` : " | No TP");
+        }
+      }
+
+      if (position) {
+        const hitSL = position.side === "BUY" ? bar.l <= position.sl : bar.h >= position.sl;
+        const hitTP = position.tp != null && (position.side === "BUY" ? bar.h >= position.tp : bar.l <= position.tp);
+        if (hitSL) {
+          recordTrade(position.sl, "SL");
+          document.getElementById("orderStatus").textContent = `Stopped out @ ${position.sl.toFixed(2)}.`;
+        } else if (hitTP) {
+          recordTrade(position.tp, "TP");
+          document.getElementById("orderStatus").textContent = `Take profit hit @ ${position.tp.toFixed(2)}.`;
+        }
+      }
+    }
+
+    function stepBar() {
+      const bar = session.bars[barIdx];
+      evaluateBarForOrders(bar);
+      updateHUD();
+
+      if (barIdx >= session.bars.length - 1) {
+        finishSession("MOC");
+        return;
+      }
+      barIdx += 1;
+      drawChart();
+    }
+
+    function finishSession(closeReason) {
+      if (sessionEnded) return;
+      sessionEnded = true;
+      clearInterval(timerId);
+      pendingOrder = null;
+      draftSide = draftEntry = draftSL = null;
+      if (position) {
+        recordTrade(session.bars[barIdx].c, closeReason);
+      }
+      barIdx = session.bars.length - 1;
+      setOrderButtons("IDLE");
+      document.getElementById("phasePill").textContent = "Ended";
+      document.getElementById("flattenAdvanceBtn").disabled = true;
+      document.getElementById("nextDayBtn").style.display = "inline-block";
+      drawChart();
+      updateHUD();
+
+      const dayPnl = dayTrades.reduce((a, t) => a + t.pnl, 0);
+      const dayR = dayTrades.reduce((a, t) => a + t.rMult, 0);
+      const dayWins = dayTrades.filter(t => t.pnl > 0).length;
+      const winRate = state.totalTrades ? ((state.wins / state.totalTrades) * 100).toFixed(1) : "0.0";
+
+      const box = document.getElementById("summaryBox");
+      box.innerHTML = `
+        <strong>Session Complete: ${session.ticker} (${session.date})</strong> — Exit: ${closeReason}<br/>
+        <strong>Day:</strong> P&amp;L ${fmtMoney(dayPnl)} | ${dayR.toFixed(2)}R | Trades: ${dayTrades.length} | Wins: ${dayWins}<br/>
+        <strong>Cumulative:</strong> Balance ${fmtMoney(state.balance)} | Total R: ${state.totalR.toFixed(2)}R | Win Rate: ${winRate}% | Trades: ${state.totalTrades}
+      `;
+      box.classList.add("show");
+    }
+
+    function getPriceRange() {
+      const visible = [...session.context, ...session.bars.slice(0, barIdx + 1)];
+      let minP = Infinity, maxP = -Infinity;
+      const levels = [draftEntry, draftSL, pendingOrder?.entry, pendingOrder?.sl, pendingOrder?.tp, position?.entry, position?.sl, position?.tp].filter(v => v != null);
+      for (const b of visible) {
+        if (b.l < minP) minP = b.l;
+        if (b.h > maxP) maxP = b.h;
+      }
+      for (const lv of levels) {
+        if (lv < minP) minP = lv;
+        if (lv > maxP) maxP = lv;
+      }
+      const pad = (maxP - minP) * 0.08 || 1;
+      return { minP: minP - pad, maxP: maxP + pad };
+    }
+
+    function yToPrice(y, minP, maxP) {
+      const top = 20, bot = canvas.height - 28;
+      return maxP - ((y - top) / (bot - top)) * (maxP - minP);
+    }
+
+    function priceToY(p, minP, maxP) {
+      const top = 20, bot = canvas.height - 28;
+      return top + ((maxP - p) / (maxP - minP)) * (bot - top);
+    }
+
+    function drawChart() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!session) return;
+      const visible = [...session.context, ...session.bars.slice(0, barIdx + 1)];
+      const { minP, maxP } = getPriceRange();
+      const leftPad = 12, rightPad = 92;
+      const plotW = canvas.width - leftPad - rightPad;
+      const totalSlots = session.context.length + session.bars.length;
+      const stepW = plotW / totalSlots;
+      const candleW = Math.max(2, stepW * 0.65);
+
+      const divX = leftPad + session.context.length * stepW;
+      ctx.strokeStyle = "#3b4657";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(divX, 12);
+      ctx.lineTo(divX, canvas.height - 20);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      visible.forEach((b, i) => {
+        const x = leftPad + i * stepW + stepW / 2;
+        const isContext = i < session.context.length;
+        const up = b.c >= b.o;
+        ctx.strokeStyle = isContext ? "#4b5563" : (up ? "#2ea043" : "#f85149");
+        ctx.fillStyle = isContext ? "#374151" : (up ? "#2ea043" : "#f85149");
+        ctx.beginPath();
+        ctx.moveTo(x, priceToY(b.h, minP, maxP));
+        ctx.lineTo(x, priceToY(b.l, minP, maxP));
+        ctx.stroke();
+        const yO = priceToY(b.o, minP, maxP);
+        const yC = priceToY(b.c, minP, maxP);
+        ctx.fillRect(x - candleW / 2, Math.min(yO, yC), candleW, Math.max(2, Math.abs(yC - yO)));
+      });
+
+      const drawLine = (price, color, label) => {
+        if (price == null) return;
+        const y = priceToY(price, minP, maxP);
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(leftPad, y);
+        ctx.lineTo(leftPad + plotW, y);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.fillText(`${label} ${price.toFixed(2)}`, leftPad + plotW + 6, y + 4);
+      };
+
+      drawLine(draftEntry, "#58a6ff", "E");
+      drawLine(draftSL, "#f85149", "SL");
+      if (pendingOrder) {
+        drawLine(pendingOrder.entry, "#58a6ff", pendingOrder.orderType);
+        drawLine(pendingOrder.sl, "#f85149", "SL");
+        drawLine(pendingOrder.tp, "#2ea043", "TP");
+      }
+      if (position) {
+        drawLine(position.entry, "#e6edf3", "POS");
+        drawLine(position.sl, "#f85149", "SL");
+        drawLine(position.tp, "#2ea043", "TP");
+      }
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!session || sessionEnded || position) return;
+      const rect = canvas.getBoundingClientRect();
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const { minP, maxP } = getPriceRange();
+      const price = +yToPrice(y, minP, maxP).toFixed(2);
+      const px = session.bars[barIdx].c;
+
+      if (mode === "PICK_ENTRY") {
+        draftEntry = price;
+        setOrderButtons("PICK_SL");
+        document.getElementById("orderStatus").textContent = `Entry @ ${price.toFixed(2)}. Click Stop Loss on the chart.`;
+        drawChart();
+      } else if (mode === "PICK_SL") {
+        draftSL = price;
+        const dist = Math.abs(draftEntry - draftSL);
+        const riskPct = Math.min(10, Math.max(0.1, Number(state.riskPct) || 1));
+        const riskDollars = state.balance * (riskPct / 100);
+        const shares = dist > 0 ? Math.min(Math.floor(riskDollars / dist), Math.floor(state.balance / draftEntry)) : 0;
+        if (shares <= 0) {
+          document.getElementById("orderStatus").textContent = "0 shares under Risk % / cash cap. Click Cancel and retry.";
+          return;
+        }
+        const orderType = draftSide === "BUY"
+          ? (draftEntry >= px ? "BUY_STOP" : "BUY_LIMIT")
+          : (draftEntry <= px ? "SELL_STOP" : "SELL_LIMIT");
+        pendingOrder = { side: draftSide, orderType, entry: draftEntry, sl: draftSL, tp: null, shares, riskDollars };
+        setOrderButtons("PICK_TP");
+        document.getElementById("orderStatus").textContent =
+          `Staged ${orderType} ${shares} sh @ ${draftEntry.toFixed(2)}, SL ${draftSL.toFixed(2)}. Click Take Profit on chart (or Arm Without TP).`;
+        drawChart();
+      } else if (mode === "PICK_TP" && pendingOrder) {
+        const validTP = pendingOrder.side === "BUY" ? price > pendingOrder.entry : price < pendingOrder.entry;
+        if (!validTP) {
+          document.getElementById("orderStatus").textContent =
+            `TP must be ${pendingOrder.side === "BUY" ? "above" : "below"} entry (${pendingOrder.entry.toFixed(2)}). Click again or Arm Without TP.`;
+          return;
+        }
+        pendingOrder.tp = price;
+        draftSide = draftEntry = draftSL = null;
+        setOrderButtons("PENDING");
+        document.getElementById("orderStatus").textContent =
+          `Armed ${pendingOrder.orderType} ${pendingOrder.shares} sh @ ${pendingOrder.entry.toFixed(2)}, SL ${pendingOrder.sl.toFixed(2)}, TP ${pendingOrder.tp.toFixed(2)}.`;
+        drawChart();
+      }
+    });
+
+    document.getElementById("speedSlider").addEventListener("input", (e) => {
+      barIntervalSec = Number(e.target.value);
+      if (secondsLeft > barIntervalSec) secondsLeft = barIntervalSec;
+      updateHUD();
+    });
+
+    document.getElementById("riskPctInput").addEventListener("change", (e) => {
+      const val = parseFloat(e.target.value);
+      const clamped = Number.isFinite(val) ? Math.min(10, Math.max(0.1, val)) : 1;
+      state.riskPct = clamped;
+      e.target.value = clamped;
+      saveState();
+      updateHUD();
+    });
+
+    document.getElementById("pauseBtn").onclick = () => {
+      paused = !paused;
+      document.getElementById("pauseBtn").textContent = paused ? "Resume" : "Pause";
+    };
+
+    document.getElementById("resetLocalBtn").onclick = () => {
+      state = { balance: STARTING_BALANCE, totalTrades: 0, wins: 0, totalR: 0, riskPct: state.riskPct || 1, seen: [] };
+      saveState();
+      updateHUD();
+      startSession();
+    };
+
+    document.getElementById("entryBtn").onclick = () => {
+      if (!session || sessionEnded || entriesTriggered >= 3 || position || pendingOrder) return;
+      draftSide = draftEntry = draftSL = null;
+      setOrderButtons("PICK_SIDE");
+      document.getElementById("orderStatus").textContent = "Choose Buy or Sell.";
+    };
+
+    document.getElementById("buyBtn").onclick = () => {
+      draftSide = "BUY";
+      setOrderButtons("PICK_ENTRY");
+      document.getElementById("orderStatus").textContent = "Buy: click Entry (above price = Buy Stop, below = Buy Limit).";
+    };
+
+    document.getElementById("sellBtn").onclick = () => {
+      draftSide = "SELL";
+      setOrderButtons("PICK_ENTRY");
+      document.getElementById("orderStatus").textContent = "Sell: click Entry (below price = Sell Stop, above = Sell Limit).";
+    };
+
+    document.getElementById("skipTpBtn").onclick = () => {
+      if (!pendingOrder) return;
+      pendingOrder.tp = null;
+      draftSide = draftEntry = draftSL = null;
+      setOrderButtons("PENDING");
+      document.getElementById("orderStatus").textContent =
+        `Armed ${pendingOrder.orderType} ${pendingOrder.shares} sh @ ${pendingOrder.entry.toFixed(2)}, SL ${pendingOrder.sl.toFixed(2)} (no TP).`;
+      drawChart();
+    };
+
+    document.getElementById("cancelBtn").onclick = () => {
+      draftSide = draftEntry = draftSL = null;
+      pendingOrder = null;
+      setOrderButtons("IDLE");
+      document.getElementById("orderStatus").textContent = "Order canceled (entry slot refunded).";
+      drawChart();
+    };
+
+    document.getElementById("flattenBtn").onclick = () => {
+      if (!position || sessionEnded) return;
+      const px = session.bars[barIdx].c;
+      recordTrade(px, "FLATTEN");
+      document.getElementById("orderStatus").textContent = `Flattened @ ${px.toFixed(2)}.`;
+      drawChart();
+      updateHUD();
+    };
+
+    document.getElementById("flattenAdvanceBtn").onclick = () => finishSession("FLATTEN_ADVANCE");
+    document.getElementById("nextDayBtn").onclick = () => startSession();
+
+    (async () => {
+      await loadPool();
+      updateHUD();
+      startSession();
+    })();
+  </script>
 </body>
 </html>
